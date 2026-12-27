@@ -117,9 +117,11 @@ class EXPORT_OT_batch_export(Operator):
         self.export_generic(obj, path, settings, '.glb', bpy.ops.export_scene.gltf, {"export_selected": True})
 
     def export_stl(self, obj, path, settings):
-        self.export_generic(obj, path, settings, '.stl', bpy.ops.export_mesh.stl)
+        self.export_generic(obj, path, settings, '.stl', bpy.ops.wm.stl_export,
+                            selection_arg='export_selected_objects', modifiers_arg='apply_modifiers')
 
-    def export_generic(self, obj, path, settings, extension, export_op, extra_args=None):
+    def export_generic(self, obj, path, settings, extension, export_op, extra_args=None,
+                       selection_arg="use_selection", modifiers_arg="use_mesh_modifiers"):
         original_location = self.prepare_object(obj, settings)
         filename = os.path.join(path, f"{settings.file_prefix}{obj.name}{settings.file_suffix}{extension}")
         bpy.ops.object.select_all(action='DESELECT')
@@ -128,14 +130,16 @@ class EXPORT_OT_batch_export(Operator):
 
         export_args = {
             "filepath": filename,
-            "use_selection": True,
-            "use_mesh_modifiers": settings.apply_modifiers,
+            selection_arg: True,
+            modifiers_arg: settings.apply_modifiers,
         }
         if extra_args:
             export_args.update(extra_args)
 
-        export_op(**export_args)
-        self.restore_object(obj, original_location)
+        try:
+            export_op(**export_args)
+        finally:
+            self.restore_object(obj, original_location)
 
 # ----------------------- UI Panels ----------------------- #
 
